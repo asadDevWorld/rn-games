@@ -14,6 +14,8 @@ const CELL = BOARD / SIZE;
 export function Snake() {
   const [state, setState] = useState<SnakeState>(initial);
   const [paused, setPaused] = useState(false);
+  // The snake waits on a "ready" card until the first swipe or arrow, so a new game never starts unattended.
+  const [started, setStarted] = useState(false);
   const [best, setBest] = useState(0);
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -25,7 +27,7 @@ export function Snake() {
   }, []);
 
   useEffect(() => {
-    if (paused || !state.alive) {
+    if (!started || paused || !state.alive) {
       return;
     }
     const t = setTimeout(() => {
@@ -46,9 +48,12 @@ export function Snake() {
       setState(next);
     }, intervalFor(state.score));
     return () => clearTimeout(t);
-  }, [state, paused, pulse, shake]);
+  }, [state, paused, started, pulse, shake]);
 
-  const setDir = useCallback((dir: Dir) => setState((s) => turn(s, dir)), []);
+  const setDir = useCallback((dir: Dir) => {
+    setStarted(true);
+    setState((s) => turn(s, dir));
+  }, []);
 
   const pan = usePanGesture({
     activeOffsetX: [-12, 12],
@@ -100,11 +105,23 @@ export function Snake() {
             <Circle cx={head.x * CELL + CELL / 2 + eyeOffset[0] * CELL} cy={head.y * CELL + CELL / 2 + eyeOffset[1] * CELL} r={2.2} color="#0B0C10" />
             <Circle cx={head.x * CELL + CELL / 2 + eye2[0] * CELL} cy={head.y * CELL + CELL / 2 + eye2[1] * CELL} r={2.2} color="#0B0C10" />
           </Canvas>
+          {state.alive && !started ? (
+            <View style={styles.overlay} pointerEvents="none">
+              <Text style={styles.overTitle}>Ready</Text>
+              <Text style={styles.overSub}>Swipe or press an arrow to start</Text>
+            </View>
+          ) : null}
           {!state.alive ? (
             <View style={styles.overlay}>
               <Text style={styles.overTitle}>Game over</Text>
               <Text style={styles.overSub}>{`Score ${state.score}`}</Text>
-              <Pressable onPress={() => setState(initial())} style={styles.again}>
+              <Pressable
+                onPress={() => {
+                  setStarted(false);
+                  setState(initial());
+                }}
+                style={styles.again}
+              >
                 <Text style={styles.againText}>Play again</Text>
               </Pressable>
             </View>
