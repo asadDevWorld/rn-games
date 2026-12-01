@@ -1,13 +1,14 @@
 {
   "expo": {
-    "name": "Games",
-    "slug": "rn-games",
+    "name": "RnGames Example",
+    "slug": "rn-games-example",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "rngames.example"
     },
     "android": {
       "adaptiveIcon": {
@@ -16,7 +17,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "rngames.example"
     },
     "web": {
       "favicon": "./assets/favicon.png"

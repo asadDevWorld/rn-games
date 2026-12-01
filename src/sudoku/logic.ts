@@ -1,7 +1,12 @@
 export type Grid = number[]; // 81 cells, 0 for empty
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 
-const CLUES: Record<Difficulty, number> = { Easy: 38, Medium: 30, Hard: 24 };
+/** Target number of given cells per difficulty. */
+export const CLUES: Record<Difficulty, number> = {
+  Easy: 38,
+  Medium: 30,
+  Hard: 24,
+};
 
 function shuffle<T>(list: T[]): T[] {
   const out = list.slice();
@@ -55,24 +60,70 @@ function fill(grid: Grid, index = 0): boolean {
   return false;
 }
 
-/** Counts solutions up to `limit`. */
-function countSolutions(grid: Grid, limit = 2): number {
+/** Counts solutions up to `limit`, filling `grid` in place and restoring it. */
+function count(grid: Grid, limit: number): number {
   const empty = grid.indexOf(0);
   if (empty === -1) {
     return 1;
   }
-  let count = 0;
-  for (let v = 1; v <= 9 && count < limit; v++) {
+  let found = 0;
+  for (let v = 1; v <= 9 && found < limit; v++) {
     if (isValid(grid, empty, v)) {
       grid[empty] = v;
-      count += countSolutions(grid, limit - count);
+      found += count(grid, limit - found);
       grid[empty] = 0;
     }
   }
-  return count;
+  return found;
 }
 
-export function generate(difficulty: Difficulty): { puzzle: Grid; solution: Grid } {
+/** Counts the solutions of a puzzle, stopping at `limit` (2 is enough to test uniqueness). */
+export function countSolutions(grid: Grid, limit = 2): number {
+  if (grid.length !== 81 || conflicts(grid).size > 0) {
+    return 0;
+  }
+  return count(grid.slice(), limit);
+}
+
+/** Solves a puzzle by backtracking. Returns the first solution found, or null if there is none. */
+export function solve(grid: Grid): Grid | null {
+  if (grid.length !== 81 || conflicts(grid).size > 0) {
+    return null;
+  }
+  const out = grid.slice();
+  const search = (): boolean => {
+    const empty = out.indexOf(0);
+    if (empty === -1) {
+      return true;
+    }
+    for (let v = 1; v <= 9; v++) {
+      if (isValid(out, empty, v)) {
+        out[empty] = v;
+        if (search()) {
+          return true;
+        }
+        out[empty] = 0;
+      }
+    }
+    return false;
+  };
+  return search() ? out : null;
+}
+
+/** True when every cell holds 1 to 9 and no row, column or box repeats a digit. */
+export function isSolved(grid: Grid): boolean {
+  return (
+    grid.length === 81 &&
+    grid.every((v) => v >= 1 && v <= 9) &&
+    conflicts(grid).size === 0
+  );
+}
+
+/** Builds a random solved grid, then removes clues while the puzzle keeps exactly one solution. */
+export function generate(difficulty: Difficulty): {
+  puzzle: Grid;
+  solution: Grid;
+} {
   const solution: Grid = Array(81).fill(0);
   fill(solution);
   const puzzle = solution.slice();
@@ -84,7 +135,7 @@ export function generate(difficulty: Difficulty): { puzzle: Grid; solution: Grid
     }
     const keep = puzzle[i]!;
     puzzle[i] = 0;
-    if (countSolutions(puzzle.slice()) !== 1) {
+    if (count(puzzle.slice(), 2) !== 1) {
       puzzle[i] = keep;
     } else {
       clues -= 1;

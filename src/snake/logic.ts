@@ -1,3 +1,4 @@
+/** Cells per side of the board. */
 export const SIZE = 20;
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export interface Point {
@@ -14,8 +15,14 @@ export interface SnakeState {
   ticks: number;
 }
 
-const OPPOSITE: Record<Dir, Dir> = { up: 'down', down: 'up', left: 'right', right: 'left' };
+const OPPOSITE: Record<Dir, Dir> = {
+  up: 'down',
+  down: 'up',
+  left: 'right',
+  right: 'left',
+};
 
+/** A random free cell for the next apple. */
 export function spawnApple(body: Point[]): Point {
   const taken = new Set(body.map((p) => `${p.x},${p.y}`));
   const free: Point[] = [];
@@ -29,15 +36,25 @@ export function spawnApple(body: Point[]): Point {
   return free[Math.floor(Math.random() * free.length)] ?? { x: 0, y: 0 };
 }
 
+/** A three-cell snake in the middle of the board, heading right. */
 export function initial(): SnakeState {
   const body = [
     { x: 10, y: 10 },
     { x: 9, y: 10 },
     { x: 8, y: 10 },
   ];
-  return { body, dir: 'right', nextDir: 'right', apple: spawnApple(body), score: 0, alive: true, ticks: 0 };
+  return {
+    body,
+    dir: 'right',
+    nextDir: 'right',
+    apple: spawnApple(body),
+    score: 0,
+    alive: true,
+    ticks: 0,
+  };
 }
 
+/** Queues a turn for the next tick. Reversing onto the body is ignored. */
 export function turn(state: SnakeState, dir: Dir): SnakeState {
   if (dir === OPPOSITE[state.dir]) {
     return state;
@@ -45,16 +62,34 @@ export function turn(state: SnakeState, dir: Dir): SnakeState {
   return { ...state, nextDir: dir };
 }
 
+/** The cell one step from `head` in `dir`. */
+export function nextHead(head: Point, dir: Dir): Point {
+  return {
+    x: head.x + (dir === 'right' ? 1 : dir === 'left' ? -1 : 0),
+    y: head.y + (dir === 'down' ? 1 : dir === 'up' ? -1 : 0),
+  };
+}
+
+/** True when `point` is outside the board. */
+export function hitsWall(point: Point): boolean {
+  return point.x < 0 || point.y < 0 || point.x >= SIZE || point.y >= SIZE;
+}
+
+/** True when `point` lands on the body. The tail is skipped because it moves away on the same step. */
+export function hitsSelf(body: Point[], point: Point): boolean {
+  return body.some(
+    (p, i) => i < body.length - 1 && p.x === point.x && p.y === point.y
+  );
+}
+
+/** Advances the game by one tick: moves, eats, grows, or dies. */
 export function step(state: SnakeState): SnakeState {
   if (!state.alive) {
     return state;
   }
   const dir = state.nextDir;
-  const head = state.body[0]!;
-  const next = { x: head.x + (dir === 'right' ? 1 : dir === 'left' ? -1 : 0), y: head.y + (dir === 'down' ? 1 : dir === 'up' ? -1 : 0) };
-  const hitWall = next.x < 0 || next.y < 0 || next.x >= SIZE || next.y >= SIZE;
-  const hitSelf = state.body.some((p, i) => i < state.body.length - 1 && p.x === next.x && p.y === next.y);
-  if (hitWall || hitSelf) {
+  const next = nextHead(state.body[0]!, dir);
+  if (hitsWall(next) || hitsSelf(state.body, next)) {
     return { ...state, alive: false, dir };
   }
   const ate = next.x === state.apple.x && next.y === state.apple.y;

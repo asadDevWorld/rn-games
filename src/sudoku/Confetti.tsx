@@ -1,9 +1,20 @@
 import { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 import { Canvas, Rect } from '@shopify/react-native-skia';
-import { useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated';
+import {
+  useDerivedValue,
+  useFrameCallback,
+  useSharedValue,
+} from 'react-native-reanimated';
 
-const COLORS = ['#F97316', '#22C55E', '#3B82F6', '#EC4899', '#EAB308', '#A855F7'];
+const COLORS = [
+  '#F97316',
+  '#22C55E',
+  '#3B82F6',
+  '#EC4899',
+  '#EAB308',
+  '#A855F7',
+];
 const COUNT = 80;
 
 interface Piece {
@@ -43,23 +54,71 @@ export function Confetti({ width, height }: { width: number; height: number }) {
     if (age.value > 240) {
       return;
     }
-    pieces.value = pieces.value.map((p) => ({ ...p, x: p.x + p.vx * dt, y: p.y + p.vy * dt, vy: p.vy + 0.35 * dt, vx: p.vx * 0.99, rot: p.rot + p.vr * dt }));
+    pieces.value = pieces.value.map((p) => ({
+      ...p,
+      x: p.x + p.vx * dt,
+      y: p.y + p.vy * dt,
+      vy: p.vy + 0.35 * dt,
+      vx: p.vx * 0.99,
+      rot: p.rot + p.vr * dt,
+    }));
   });
   const list = useDerivedValue(() => pieces.value);
   const opacity = useDerivedValue(() => Math.max(0, 1 - age.value / 220));
   return (
-    <Canvas style={[StyleSheet.absoluteFill, { width, height }]} pointerEvents="none">
+    <Canvas
+      style={[StyleSheet.absoluteFill, { width, height }]}
+      pointerEvents="none"
+    >
       {start.map((p, i) => (
-        <PieceRect key={i} index={i} list={list} color={p.color} w={p.w} h={p.h} opacity={opacity} />
+        <PieceRect
+          key={i}
+          index={i}
+          list={list}
+          color={p.color}
+          w={p.w}
+          h={p.h}
+          opacity={opacity}
+        />
       ))}
     </Canvas>
   );
 }
 
-function PieceRect({ index, list, color, w, h, opacity }: { index: number; list: { value: Piece[] }; color: string; w: number; h: number; opacity: { value: number } }) {
+function PieceRect({
+  index,
+  list,
+  color,
+  w,
+  h,
+  opacity,
+}: {
+  index: number;
+  list: { value: Piece[] };
+  color: string;
+  w: number;
+  h: number;
+  opacity: { value: number };
+}) {
   const x = useDerivedValue(() => (list.value[index]?.x ?? 0) - w / 2);
   const y = useDerivedValue(() => (list.value[index]?.y ?? 0) - h / 2);
-  const transform = useDerivedValue(() => [{ rotate: list.value[index]?.rot ?? 0 }]);
-  const origin = useDerivedValue(() => ({ x: list.value[index]?.x ?? 0, y: list.value[index]?.y ?? 0 }));
-  return <Rect x={x} y={y} width={w} height={h} color={color} opacity={opacity} transform={transform} origin={origin} />;
+  const transform = useDerivedValue(() => [
+    { rotate: list.value[index]?.rot ?? 0 },
+  ]);
+  const origin = useDerivedValue(() => ({
+    x: list.value[index]?.x ?? 0,
+    y: list.value[index]?.y ?? 0,
+  }));
+  return (
+    <Rect
+      x={x}
+      y={y}
+      width={w}
+      height={h}
+      color={color}
+      opacity={opacity}
+      transform={transform}
+      origin={origin}
+    />
+  );
 }
